@@ -21,7 +21,6 @@ export default function Detection() {
   const captureRef = useRef(null);
   const fileInputRef = useRef(null);
   const streamRef = useRef(null);
-  const busyRef = useRef(false);
 
   const [mode, setMode] = useState("upload");
   const [stream, setStream] = useState(null);
@@ -63,7 +62,7 @@ export default function Detection() {
     }
   }
 
-  // Draw only the boxes returned by YOLO.
+  // Draw the boxes returned by YOLO.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !imageSize) return;
@@ -79,7 +78,6 @@ export default function Detection() {
 
       const width = x2 - x1;
       const height = y2 - y1;
-      const label = item.name;
 
       ctx.strokeStyle = "#E0640A";
       ctx.lineWidth = Math.max(2, imageSize.width / 400);
@@ -88,8 +86,7 @@ export default function Detection() {
       const fontSize = Math.max(14, imageSize.width / 55);
       ctx.font = `600 ${fontSize}px Arial`;
 
-      const labelText = label;
-      const textWidth = ctx.measureText(labelText).width;
+      const textWidth = ctx.measureText(item.name).width;
       const labelHeight = fontSize + 10;
 
       ctx.fillStyle = "#E0640A";
@@ -102,7 +99,7 @@ export default function Detection() {
 
       ctx.fillStyle = "#ffffff";
       ctx.fillText(
-        labelText,
+        item.name,
         x1 + 8,
         Math.max(fontSize, y1 - 7)
       );
@@ -111,6 +108,10 @@ export default function Detection() {
 
   // Send one image/frame to FastAPI.
   async function sendForDetection(file) {
+    if (!API_URL) {
+      throw new Error("Backend URL is missing. Check Vercel environment variables.");
+    }
+
     const formData = new FormData();
     formData.append("file", file);
 
@@ -141,7 +142,11 @@ export default function Detection() {
       }
 
       const mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
+        video: {
+          facingMode: "environment",
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
         audio: false,
       });
 
@@ -164,11 +169,16 @@ export default function Detection() {
     videoRef.current.play().catch(() => {});
   }, [stream, mode]);
 
-  // Process camera frames periodically.
+  // Process fresh, resized camera frames sequentially.
   useEffect(() => {
     if (!cameraOn || !stream) return;
 
-    const interval = setInterval(async () => {
+    let stopped = false;
+    let timeoutId;
+
+    async function processFrame() {
+      if (stopped) return;
+
       const video = videoRef.current;
       const captureCanvas = captureRef.current;
 
@@ -176,53 +186,76 @@ export default function Detection() {
         !video ||
         !captureCanvas ||
         video.readyState < 2 ||
-        busyRef.current
+        !video.videoWidth
       ) {
+        timeoutId = setTimeout(processFrame, 300);
         return;
       }
 
-      busyRef.current = true;
-
       try {
-        captureCanvas.width = video.videoWidth;
-        captureCanvas.height = video.videoHeight;
+        // Limit the longest image dimension to 640 pixels.
+        const scale = Math.min(
+          1,
+          640 / Math.max(video.videoWidth, video.videoHeight)
+        );
+
+        const width = Math.round(video.videoWidth * scale);
+        const height = Math.round(video.videoHeight * scale);
+
+        captureCanvas.width = width;
+        captureCanvas.height = height;
 
         const ctx = captureCanvas.getContext("2d");
+
         ctx.drawImage(
           video,
           0,
           0,
-          captureCanvas.width,
-          captureCanvas.height
+          width,
+          height
         );
 
+        // Compress the frame before sending it to the backend.
         const blob = await new Promise((resolve) =>
-          captureCanvas.toBlob(resolve, "image/jpeg", 0.8)
+          captureCanvas.toBlob(
+            resolve,
+            "image/jpeg",
+            0.65
+          )
         );
 
-        if (!blob) return;
+        if (!blob || stopped) return;
 
         const file = new File([blob], "camera-frame.jpg", {
           type: "image/jpeg",
         });
 
+        // Wait for this detection before sending another frame.
         const result = await sendForDetection(file);
 
-        setImageSize({
-          width: video.videoWidth,
-          height: video.videoHeight,
-        });
+        if (stopped) return;
 
+        setImageSize({ width, height });
         setDetections(result.detections || []);
         setApiError("");
       } catch (error) {
-        setApiError(error.message);
+        if (!stopped) {
+          setApiError(error.message);
+        }
       } finally {
-        busyRef.current = false;
+        // Capture a new frame after the previous request finishes.
+        if (!stopped) {
+          timeoutId = setTimeout(processFrame, 300);
+        }
       }
-    }, 900);
+    }
 
-    return () => clearInterval(interval);
+    processFrame();
+
+    return () => {
+      stopped = true;
+      clearTimeout(timeoutId);
+    };
   }, [cameraOn, stream]);
 
   // Stop camera and release camera hardware.
@@ -275,7 +308,6 @@ export default function Detection() {
 
       setDetections(detectedResults);
 
-      // Save the successful upload to History.
       saveHistoryRecord(
         detectedResults,
         file.name,
