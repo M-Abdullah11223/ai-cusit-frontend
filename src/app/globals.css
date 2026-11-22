@@ -1,0 +1,248 @@
+
+@import "tailwindcss";
+
+/* Global foundation */
+:root {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #0B0807;
+  color: #ffffff;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Premium liquid glass — ORIGINAL HERO DESIGN */
+.hero-glass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  background: rgba(43, 41, 38, 0.16);
+
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+
+  border: 1px solid rgba(255, 255, 255, 0.22);
+
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.42),
+    0 8px 30px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+/* Silver reflection */
+.hero-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.10) 43%,
+    rgba(189, 189, 186, 0.045) 50%,
+    transparent 72%
+  );
+
+  opacity: 0.8;
+}
+
+/* Orange ambient reflection */
+.hero-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse at 85% 15%,
+      rgba(224, 100, 10, 0.12),
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 10% 90%,
+      rgba(189, 189, 186, 0.055),
+      transparent 40%
+    );
+}
+
+.hero-glass:hover {
+  border-color: rgba(255, 255, 255, 0.30);
+
+  box-shadow:
+    0 35px 90px rgba(0, 0, 0, 0.48),
+    0 0 45px rgba(224, 100, 10, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.hero-glass-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* =====================================
+   VISION.AI — FLOATING GLASS NAVIGATION
+   Reuses the original hero-glass class
+===================================== */
+
+.vision-sidebar {
+  display: flex;
+  position: fixed;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 66px;
+  padding: 15px 9px;
+}
+
+.vision-mobile-nav {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px;
+}
+
+/* Navigation content above glass reflections */
+.vision-sidebar > *,
+.vision-mobile-nav > * {
+  position: relative;
+  z-index: 1;
+}
+
+.vision-logo {
+  display: flex;
+  width: 43px;
+  height: 43px;
+  align-items: center;
+  justify-content: center;
+  color: #E0640A;
+  border-radius: 14px;
+  transition: color 200ms ease, background 200ms ease;
+}
+
+.vision-logo:hover {
+  color: #fff;
+  background: rgba(224, 100, 10, 0.12);
+}
+
+.vision-nav-divider {
+  width: 30px;
+  height: 1px;
+  background: rgba(189, 189, 186, 0.2);
+}
+
+.vision-nav-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vision-nav-link {
+  position: relative;
+  display: flex;
+  width: 46px;
+  height: 46px;
+  align-items: center;
+  justify-content: center;
+  color: rgba(189, 189, 186, 0.7);
+  border-radius: 14px;
+  transition: color 200ms ease, background 200ms ease;
+}
+
+.vision-nav-link:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.vision-nav-link.active {
+  color: #E0640A;
+  background: rgba(224, 100, 10, 0.10);
+}
+
+.vision-active-indicator {
+  position: absolute;
+  left: 4px;
+  top: 0;
+  bottom: 0;
+  margin-top: auto;
+  margin-bottom: auto;
+
+  width: 3px;
+  height: 19px;
+
+  border-radius: 5px;
+  background: #E0640A;
+  box-shadow: 0 0 9px rgba(224, 100, 10, 0.4);
+
+  pointer-events: none;
+}
+
+/* Responsive navigation */
+@media (max-width: 767px) {
+  .vision-sidebar {
+    display: none;
+  }
+
+  .vision-mobile-nav {
+    display: flex;
+  }
+}
+
+@media (min-width: 768px) {
+  .vision-sidebar {
+    display: flex;
+  }
+
+  .vision-mobile-nav {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-glass {
+    transition: none;
+  }
+
+  .vision-nav-link,
+  .vision-logo {
+    transition: none;
+  }
+}
+
+/* Unified mobile navigation */
+.vision-unified-mobile-nav {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .vision-sidebar {
+    display: none !important;
+  }
+
+  .vision-mobile-nav {
+    display: none !important;
+  }
+
+  .vision-unified-mobile-nav {
+    display: flex !important;
+  }
+}
