@@ -108,10 +108,6 @@ export default function Detection() {
 
   // Send one image/frame to FastAPI.
   async function sendForDetection(file) {
-    if (!API_URL) {
-      throw new Error("Backend URL is missing. Check Vercel environment variables.");
-    }
-
     const formData = new FormData();
     formData.append("file", file);
 
